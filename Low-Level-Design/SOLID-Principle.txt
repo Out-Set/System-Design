@@ -1,0 +1,435 @@
+SOLID Principle:
+================
+
+S -> Single Responsibility Principle (SRP):
+-------------------------------------------
+  -> A class should have only one reason to change. 
+  -> In other words, a class should have only one responsibility, and it should focus on that responsibility alone.
+  
+  -> Before applying SRP (Violation of SRP): Look at the following code. The InvoiceService class is responsible for multiple responsibilities:
+	- Calculating the invoice total.
+	- Saving invoice details to the database.
+	- Sending email notifications.
+     As a result, changes in any of these responsibilities may require modifying the same class.
+     	@Service
+	public class InvoiceService {
+		void calculateTotal() {
+        		// Invoice calculation logic
+    		}
+    		
+    		void saveToDatabase() {
+        		// Database persistence logic
+    		}
+    		
+    		void sendEmailNotification() {
+        		// Email notification logic
+    		}
+	}
+  	
+  -> After applying SRP (Following SRP): Now, let's look at the modified and well-structured code. We have separated each responsibility into its own class.
+  	@Service
+	public class InvoiceService {
+    		void calculateTotal() {
+        		// Invoice calculation logic
+    		}
+	}
+
+	@Repository
+	public class InvoiceRepository {
+		void saveToDatabase() {
+        		// Database persistence logic
+    		}
+	}
+
+	@Service
+	public class EmailService {
+		void sendEmailNotification() {
+        		// Email notification logic
+    		}
+	}
+	
+  Benefits:
+	- InvoiceService is responsible only for invoice calculation.
+	- InvoiceRepository is responsible only for database operations.
+	- EmailService is responsible only for email notifications.
+	- Changes in one responsibility do not require modifying unrelated classes.
+	
+  Key takeaway: The Single Responsibility Principle encourages us to separate different responsibilities into different classes so that each class has one clear reason to change.
+  Interview tip: SRP doesn't mean a class should have only one method. It means all the methods within a class should belong to the same responsibility.
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+O -> Open/Closed Principle (OCP):
+---------------------------------
+  -> Software entities (classes, interfaces, methods, etc.) should be open for extension but closed for modification.
+  -> In simple words:
+	- Closed for Modification: Once existing code is working, we should avoid modifying it whenever a new requirement is introduced.
+	- Open for Extension: We should be able to introduce new functionality by adding new classes or implementations without changing the existing code.
+	- We can achieve this using interfaces (abstraction) and polymorphism.
+
+
+  -> Before applying OCP (Violation of OCP): Look at the following code. Whenever a new discount type is introduced in the future, we need to modify the existing DiscountService class by adding another if-else condition.
+       	public class DiscountService {
+    		double calculateDiscount(String type) {
+        		if (type.equals("seasonal")) return 10.0;
+        		else if (type.equals("vip")) return 15.0;
+        		return 0.0;
+        	}
+    	}
+    	
+    Problem: Every time a new discount type is introduced, we have to modify the existing class. As the number of discount types increases, the class becomes harder to maintain and extend.
+     
+  -> After applying OCP (Following OCP): Now, let's look at the modified and structured code. Instead of adding new conditions to the existing class, we create an interface (Discount) and provide separate implementations for different discount types.
+  	public interface Discount {
+  		double calculate();
+  	}
+  	
+  	@Service
+  	public class SeasonalDiscount implements Discount {
+  		@Override
+		public void calculate() {
+  			System.out.println("Calculating Seasonal discount ... ");
+  			return 10.0;
+  		}
+  	}
+  	
+  	@Service
+  	public class VipDiscount implements Discount {
+  		@Override
+		public void calculate() {
+  			System.out.println("Calculating VIP discount ... ");
+  			return 15.0;
+  		}
+  	}
+  
+    Problem solved: Now, if we introduce a new discount type, such as FestivalDiscount, we don't need to modify the existing discount implementations. We simply create a new class that implements the Discount interface.
+   	@Service
+	public class FestivalDiscount implements Discount {
+    		@Override
+    		public double calculate() {
+        		System.out.println("Calculating Festival discount...");
+        		return 20.0;
+    		}
+	}
+	
+  Benefits:
+	- New functionality can be introduced without modifying existing implementations.
+	- Reduces the need for multiple if-else or switch conditions.
+	- Makes the application easier to maintain, extend, and test.
+	- Promotes loose coupling through abstraction and polymorphism.
+  Key takeaway: Instead of modifying existing code every time a new requirement comes in, we extend the system by adding new implementations.
+  Interview tip: OCP doesn't mean that existing code can never be modified. It means we should design the system so that expected future changes can be accommodated through extension rather than repeatedly modifying stable, existing code.
+  One important Spring Boot point: In a real application, you would also inject the appropriate Discount implementation into your service rather than directly creating objects or relying on hardcoded conditions.
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+L -> Liskov Substitution Principle (LSP):
+-----------------------------------------
+  -> Objects of a parent class should be replaceable with objects of its child classes without affecting the correctness or expected behaviour of the application.
+  -> In simple words:
+	- A child class should be able to replace its parent class wherever the parent class is used.
+	- Child classes should follow the behaviour and expectations defined by their parent class.
+	- A child class should not break the functionality of the parent class by changing its expected behaviour.
+  
+  -> Before applying LSP (Violation of LSP): Look at the following code. We have a parent class Bird with a fly() method. The Sparrow class can fly, but the Penguin class cannot fly.
+  	public class Bird {
+    		public void fly() {
+        		System.out.println("Bird is flying...");
+    		}
+	}
+	
+	Sparrow implementation:
+	public class Sparrow extends Bird {
+    		@Override
+    		public void fly() {
+        		System.out.println("Sparrow is flying...");
+    		}
+	}
+	
+	Penguin implementation:
+	public class Penguin extends Bird {
+    		@Override
+    		public void fly() {
+        		throw new UnsupportedOperationException("Penguins cannot fly!");
+    		}
+	}
+	
+	Now, consider the following method:
+	public class BirdService {
+    		public void makeBirdFly(Bird bird) {
+        		bird.fly();
+    		}
+	}
+	Sparrow object, and everything works fine: birdService.makeBirdFly(new Sparrow());
+	Penguin object, and application throws an exception: birdService.makeBirdFly(new Penguin());
+	
+    Problem: Although Penguin extends Bird, it cannot fulfil the expected behaviour of the Bird class. Therefore, Penguin cannot safely substitute Bird in every situation where flying is expected.
+    This violates the Liskov Substitution Principle.
+    
+  -> After applying LSP (Following LSP): Now, let's modify the design. Instead of defining fly() in the parent Bird class, we introduce a separate interface called Flyable.
+     Each bird will implement only the behaviour it actually supports.
+     
+     	Bird class:
+     	public abstract class Bird {
+		public void eat() {
+        		System.out.println("Bird is eating...");
+    		}
+	}
+	
+	Flyable interface:
+	public interface Flyable {
+    		void fly();
+	}
+	
+	Sparrow implementation:
+	@Service
+	public class Sparrow extends Bird implements Flyable {
+		@Override
+    		public void fly() {
+        		System.out.println("Sparrow is flying...");
+    		}
+	}
+	
+	Penguin implementation:
+	@Service
+	public class Penguin extends Bird {
+    		// Penguin does not implement Flyable
+	}
+	
+	BirdService:
+	@Service
+	public class BirdService {
+    		public void makeBirdFly(Flyable bird) {
+        		bird.fly();
+    		}
+	}
+	birdService.makeBirdFly(new Sparrow()); // Works fine
+
+    We cannot pass a Penguin object to makeBirdFly() because it does not implement Flyable.
+    Both Sparrow and Penguin can still be used wherever a Bird object is expected without breaking the expected behaviour.
+
+    Benefits:
+	- Prevents unexpected behaviour in child classes.
+	- Promotes proper inheritance and abstraction.
+	- Makes code more flexible and maintainable.
+	- Reduces runtime exceptions caused by unsupported operations.
+	
+    Key takeaway: A child class should honour the behaviour and expectations of its parent class so that it can safely replace the parent class without breaking the application.
+    Interview tip: LSP is not just about inheritance. It is about maintaining behavioural compatibility between parent and child classes. A child class should not weaken the parent's guarantees or introduce unexpected restrictions.
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+I -> Interface Segregation Principle (IGP):
+-------------------------------------------
+  -> Definition: A class should not be forced to implement interfaces that contain methods it does not need. Instead, we should create smaller, specific interfaces rather than one large, general-purpose interface.
+  -> In simple words:
+	- Avoid creating large interfaces with too many unrelated methods.
+	- Divide large interfaces into smaller, focused interfaces.
+	- Classes should implement only the methods relevant to their responsibilities.
+	- This helps reduce unnecessary dependencies between classes.
+    
+  -> Before applying ISP (Violation of ISP): Look at the following code. We have a single Worker interface containing multiple methods such as work(), eat(), and sleep().
+	public interface Worker {
+		void work();
+		void eat();
+		void sleep();
+	}
+	
+    	Now, consider two implementations:
+	HumanWorker implementation:
+	@Service
+	public class HumanWorker implements Worker {
+
+	    @Override
+	    public void work() {
+		System.out.println("Human is working...");
+	    }
+
+	    @Override
+	    public void eat() {
+		System.out.println("Human is eating...");
+	    }
+
+	    @Override
+	    public void sleep() {
+		System.out.println("Human is sleeping...");
+	    }
+	}
+	
+	RobotWorker implementation:
+	@Service
+	public class RobotWorker implements Worker {
+
+	    @Override
+	    public void work() {
+		System.out.println("Robot is working...");
+	    }
+
+	    @Override
+	    public void eat() {
+		// Not applicable
+	    }
+
+	    @Override
+	    public void sleep() {
+		// Not applicable
+	    }
+	}
+    
+    Problem: A robot only needs to perform work, but it is forced to implement eat() and sleep() methods because they are defined in the Worker interface.
+    This creates unnecessary methods and violates the Interface Segregation Principle.
+    
+  -> After applying ISP (Following ISP): Now, let's modify the design. Instead of creating one large interface, we divide it into smaller, specific interfaces based on their responsibilities.
+    	Workable interface:
+    	public interface Workable {
+	    void work();
+	}
+	
+	Eatable interface:
+	public interface Eatable {
+	    void eat();
+	}
+	
+	Sleepable interface:
+	public interface Sleepable {
+	    void sleep();
+	}
+	
+	HumanWorker implementation:
+	@Service
+	public class HumanWorker implements Workable, Eatable, Sleepable {
+
+	    @Override
+	    public void work() {
+		System.out.println("Human is working...");
+	    }
+
+	    @Override
+	    public void eat() {
+		System.out.println("Human is eating...");
+	    }
+
+	    @Override
+	    public void sleep() {
+		System.out.println("Human is sleeping...");
+	    }
+	}
+	
+	RobotWorker implementation:
+	@Service
+	public class RobotWorker implements Workable {
+
+	    @Override
+	    public void work() {
+		System.out.println("Robot is working...");
+	    }
+	}
+	
+    Now, HumanWorker implements all three interfaces, whereas RobotWorker implements only Workable.
+    Neither class is forced to implement unnecessary methods.
+
+    Benefits:
+	- Avoids unnecessary method implementations.
+	- Promotes smaller, focused interfaces.
+	- Reduces coupling between classes.
+	- Makes the application easier to maintain and extend.
+	- Changes to one interface have less impact on unrelated classes.
+	
+    Key takeaway: Instead of creating one large interface that forces every class to implement unnecessary methods, create smaller, focused interfaces so that each class implements only what it actually needs.
+    Interview tip: ISP is about designing interfaces around the needs of their consumers. A class should depend only on the methods it actually uses, not on methods it doesn't need.
+    
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+D -> Dependency Inversion Principle (IGP):
+-------------------------------------------
+  -> Definition: High-level modules should not depend on low-level modules. Both should depend on abstractions. Abstractions should not depend on details; details should depend on abstractions.
+  -> In simple words:
+	- High-level classes should not directly depend on concrete implementation classes.
+	- Instead, both high-level and low-level classes should depend on interfaces or abstractions.
+	- Implementation details should be injected through abstractions rather than tightly coupled to the classes that use them.
+	- We can achieve this using interfaces, abstraction, and Dependency Injection (DI).
+	
+  -> Before applying DIP (Violation of DIP): Look at the following code. The NotificationService directly depends on the concrete EmailService class.
+  	@Service
+	public class EmailService {
+	    public void sendEmail() {
+		System.out.println("Sending email notification...");
+	    }
+	}
+	
+	@Service
+	public class NotificationService {
+	    private final EmailService emailService = new EmailService();
+	    public void sendNotification() {
+		emailService.sendEmail();
+	    }
+	}
+	
+    Problem: The NotificationService is tightly coupled to the EmailService implementation.
+    Now, suppose we want to send notifications through SMS or WhatsApp instead of email. We would need to modify the NotificationService class to support the new implementations.
+    This makes the code less flexible and harder to maintain.
+    
+  -> After applying DIP (Following DIP): Now, let's modify the design. Instead of depending directly on a concrete implementation, we introduce an abstraction (Notification) that defines the notification behaviour.
+    	Both the high-level module (NotificationService) and low-level modules (EmailService, SmsService) will depend on this abstraction.
+    	
+    	Step 1: Create an abstraction (Interface):
+    	public interface Notification {
+	    void send();
+	}
+	
+	Step 2: Create concrete implementations:
+	@Service
+	public class EmailService implements Notification {
+	    @Override
+	    public void send() {
+		System.out.println("Sending email notification...");
+	    }
+	}
+	
+	SMS Notification:
+	@Service
+	public class SmsService implements Notification {
+	    @Override
+	    public void send() {
+		System.out.println("Sending SMS notification...");
+	    }
+	}
+	
+	Step 3: High-level module depends on the abstraction:
+	@Service
+	public class NotificationService {
+
+	    private final Notification notification;
+
+	    public NotificationService(Notification notification) {
+		this.notification = notification;
+	    }
+
+	    public void sendNotification() {
+		notification.send();
+	    }
+	}
+	
+    Now, NotificationService depends on the Notification interface rather than a specific implementation.
+    We can provide different implementations without changing the high-level module.
+    Benefits:
+	- Reduces tight coupling between classes.
+	- Makes the application flexible and easier to extend.
+	- Makes unit testing easier because dependencies can be mocked.
+	- Allows implementations to be replaced without modifying high-level business logic.
+	- Promotes loose coupling and better maintainability.
+	
+    Key takeaway: High-level business logic should depend on abstractions (interfaces), not on concrete implementation classes. Concrete implementations should also follow those abstractions.
+
+    Interview tip: DIP vs DI
+    	These two concepts are related but different:
+		- DIP (Dependency Inversion Principle): A design principle that recommends depending on abstractions rather than concrete implementations.
+		- DI (Dependency Injection): A design technique in which dependencies are provided to a class from outside instead of creating them internally.
+        
+        Spring Boot supports Dependency Injection through constructor injection, making it easier to implement DIP.
+	Note: If multiple Spring beans implement the same interface, use @Qualifier or another bean-selection strategy to tell Spring which implementation to inject.
+
+
+
+
+
